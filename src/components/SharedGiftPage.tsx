@@ -79,7 +79,17 @@ export const SharedGiftPage: React.FC<SharedGiftPageProps> = ({
   };
 
   return (
-    <main className="relative z-20 flex min-h-[calc(100vh-140px)] flex-col items-center justify-center px-4 py-14 text-center sm:px-6">
+    <main className="relative z-20 flex min-h-[calc(100vh-140px)] flex-col items-center justify-center overflow-hidden px-4 py-14 text-center sm:px-6">
+      {/* Emerald Cathedral Sanctuary Backdrop */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-20">
+        <img
+          src="/images/cathedral-glow.jpg"
+          alt=""
+          className="h-full w-full object-cover object-center opacity-30"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#071F18]/85 via-[#071F18]/65 to-[#04130E]/95" />
+      </div>
+
       {/* Ambient glow */}
       <div
         aria-hidden="true"

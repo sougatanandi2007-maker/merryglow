@@ -81,23 +81,36 @@ export const ChristmasTree: React.FC<ChristmasTreeProps> = ({
   return (
     <section
       id="tree-experience"
-      className="relative z-20 mx-auto max-w-5xl px-4 pb-24 pt-6 sm:px-6"
+      className="relative z-20 overflow-hidden px-4 pb-24 pt-12 sm:px-6"
     >
-      <div className="mb-8 text-center">
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-[#F3C871]">
-          <Sparkles className="h-3.5 w-3.5" />
-          Interactive Tree
-        </span>
-        <h2 className="font-display mt-2 text-3xl font-semibold text-[#FDF8EE] sm:text-4xl">
-          Choose a Hanging Gift
-        </h2>
-        <p className="mx-auto mt-2.5 max-w-lg text-sm text-[#E8DCC4]/80 sm:text-base">
-          Tap any gift nestled among the branches to unwrap a special Christmas message.
-        </p>
-        <p className="mt-3 text-xs font-medium text-[#FAE5A5]/75">
-          {openedGiftIds.size} of {TREE_GIFTS.length} gifts unwrapped
-        </p>
+      {/* Emerald & Amber Stained-Glass Cathedral Backdrop */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-20">
+        <img
+          src="/images/cathedral-glow.jpg"
+          alt=""
+          loading="lazy"
+          className="h-full w-full object-cover object-center opacity-35 saturate-110"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#071F18] via-[#071F18]/55 to-[#071F18]" />
+        <div className="cathedral-arch-glow absolute inset-0" />
       </div>
+
+      <div className="mx-auto max-w-5xl">
+        <div className="mb-8 text-center">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-[#F3C871]">
+            <Sparkles className="h-3.5 w-3.5" />
+            Interactive Tree
+          </span>
+          <h2 className="font-display mt-2 text-3xl font-semibold text-[#FDF8EE] sm:text-4xl">
+            Choose a Hanging Gift
+          </h2>
+          <p className="mx-auto mt-2.5 max-w-lg text-sm text-[#E8DCC4]/85 sm:text-base">
+            Tap any gift nestled among the branches to unwrap a special Christmas message.
+          </p>
+          <p className="mt-3 text-xs font-medium text-[#FAE5A5]/80">
+            {openedGiftIds.size} of {TREE_GIFTS.length} gifts unwrapped
+          </p>
+        </div>
 
       {/* Tree Container */}
       <div className="relative mx-auto w-full max-w-[540px] aspect-[500/600]">
@@ -297,6 +310,7 @@ export const ChristmasTree: React.FC<ChristmasTreeProps> = ({
             </motion.div>
           );
         })}
+        </div>
       </div>
     </section>
   );
