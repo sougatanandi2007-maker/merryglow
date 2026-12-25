@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#071F18" />
+  <circle cx="32" cy="32" r="26" fill="url(#bgGlow)" opacity="0.55" />
+  <path
+    d="M32 6L34.4 11.8L40.6 12.3L35.9 16.4L37.3 22.5L32 19.2L26.7 22.5L28.1 16.4L23.4 12.3L29.6 11.8L32 6Z"
+    fill="#F7D774"
+  />
+  <path d="M32 17L45 33H19L32 17Z" fill="#14533D" />
+  <path d="M32 26L49 44H15L32 26Z" fill="#0F4231" />
+  <path d="M32 35L52 53H12L32 35Z" fill="#0A3325" />
+  <rect x="29" y="53" width="6" height="6" rx="1.5" fill="#7C4A2D" />
+  <circle cx="28" cy="31" r="2" fill="#F3C871" />
+  <circle cx="37" cy="39" r="2.2" fill="#DC2626" />
+  <circle cx="24" cy="46" r="2.2" fill="#F3C871" />
+  <circle cx="39" cy="48" r="2" fill="#DC2626" />
+  <defs>
+    <radialGradient id="bgGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(32 26) rotate(90) scale(26)">
+      <stop stop-color="#F3C871" />
+      <stop offset="1" stop-color="#071F18" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+</svg>
