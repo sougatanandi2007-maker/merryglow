@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertTriangle, Gift, Home, Sparkles } from 'lucide-react';
+import { AlertTriangle, EyeOff, Gift, Home, RotateCcw, Sparkles } from 'lucide-react';
 import { WRAPPING_STYLE_MAP } from '../data/wrappingStyles';
+import { useCinematicGiftSequence } from '../hooks/useCinematicGiftSequence';
 import { DecodedGiftResult } from '../types/gift';
 import { ChristmasGift } from './ChristmasGift';
 
 interface SharedGiftPageProps {
   decoded: DecodedGiftResult;
+  reducedMotion?: boolean;
   onCreateNewGift: () => void;
   onGoHome: () => void;
   onPlaySparkle?: () => void;
@@ -24,13 +26,23 @@ const BURST_PARTICLES = [
 
 export const SharedGiftPage: React.FC<SharedGiftPageProps> = ({
   decoded,
+  reducedMotion = false,
   onCreateNewGift,
   onGoHome,
   onPlaySparkle,
 }) => {
-  const [isOpened, setIsOpened] = useState(false);
+  const [hasTriggeredOpen, setHasTriggeredOpen] = useState(false);
 
-  if (!decoded.ok) {
+  const giftData = decoded.ok ? decoded.gift : null;
+  const { stage, visibleText, isTextComplete, startSequence } = useCinematicGiftSequence({
+    styleId: giftData?.wrappingStyle ?? 'classic-red',
+    message: giftData?.message ?? '',
+    autoStart: false,
+    reducedMotion,
+    onOpened: onPlaySparkle,
+  });
+
+  if (!decoded.ok || !giftData) {
     return (
       <main className="relative z-20 flex min-h-[calc(100vh-140px)] items-center justify-center px-4 py-16">
         <motion.div
@@ -45,7 +57,7 @@ export const SharedGiftPage: React.FC<SharedGiftPageProps> = ({
             This Gift Couldn&apos;t Be Unwrapped
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-[#E8DCC4]/80">
-            {decoded.error}
+            {!decoded.ok ? decoded.error : 'Invalid gift payload.'}
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
             <button
@@ -70,12 +82,13 @@ export const SharedGiftPage: React.FC<SharedGiftPageProps> = ({
     );
   }
 
-  const { gift } = decoded;
-  const style = WRAPPING_STYLE_MAP[gift.wrappingStyle];
+  const style = WRAPPING_STYLE_MAP[giftData.wrappingStyle];
+  const isSecret = Boolean(giftData.isSecret);
+  const showOpenedBox = stage === 'opening' || stage === 'revealed';
 
   const handleOpenGift = () => {
-    setIsOpened(true);
-    onPlaySparkle?.();
+    setHasTriggeredOpen(true);
+    startSequence();
   };
 
   return (
@@ -105,14 +118,20 @@ export const SharedGiftPage: React.FC<SharedGiftPageProps> = ({
       >
         {/* Festive Intro */}
         <div className="inline-flex items-center gap-2 rounded-full border border-[#F3C871]/35 bg-[#F3C871]/15 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#FAE5A5]">
-          <Sparkles className="h-3.5 w-3.5 text-[#F3C871]" />
-          <span>A Christmas Gift Awaits You</span>
+          {isSecret ? (
+            <EyeOff className="h-3.5 w-3.5 text-[#F3C871]" />
+          ) : (
+            <Sparkles className="h-3.5 w-3.5 text-[#F3C871]" />
+          )}
+          <span>
+            {isSecret ? 'Secret Santa Surprise' : 'A Christmas Gift Awaits You'}
+          </span>
         </div>
 
         <h1 className="font-display mt-5 text-3xl font-semibold text-[#FDF8EE] sm:text-4xl md:text-5xl">
-          {gift.recipientName ? (
+          {giftData.recipientName ? (
             <>
-              For <span className="gold-shimmer-text italic">{gift.recipientName}</span>
+              For <span className="gold-shimmer-text italic">{giftData.recipientName}</span>
             </>
           ) : (
             <>
@@ -123,14 +142,14 @@ export const SharedGiftPage: React.FC<SharedGiftPageProps> = ({
 
         {/* Gift Box + Sparkle Burst */}
         <div className="relative mx-auto my-8 flex h-40 w-40 items-center justify-center">
-          {isOpened &&
+          {(stage === 'shaking' || stage === 'opening' || stage === 'revealed') &&
             BURST_PARTICLES.map((p, idx) => (
               <motion.div
-                key={idx}
+                key={`${stage}-${idx}`}
                 initial={{ opacity: 0, scale: 0, x: 0, y: 0 }}
                 animate={{
                   opacity: [0, 1, 0],
-                  scale: [0.4, 1.2, 0.5],
+                  scale: [0.4, 1.25, 0.5],
                   x: p.x,
                   y: p.y,
                 }}
@@ -144,22 +163,29 @@ export const SharedGiftPage: React.FC<SharedGiftPageProps> = ({
 
           <motion.div
             animate={
-              isOpened
-                ? { scale: [1, 1.08, 1] }
-                : { y: [0, -6, 0] }
+              !hasTriggeredOpen && !reducedMotion
+                ? { y: [0, -6, 0] }
+                : { y: 0 }
             }
             transition={
-              isOpened
-                ? { duration: 0.6 }
-                : { duration: 3.2, repeat: Infinity, ease: 'easeInOut' }
+              !hasTriggeredOpen && !reducedMotion
+                ? { duration: 3.2, repeat: Infinity, ease: 'easeInOut' }
+                : { duration: 0.3 }
             }
           >
-            <ChristmasGift styleId={gift.wrappingStyle} size="xl" isOpen={isOpened} />
+            <ChristmasGift
+              styleId={giftData.wrappingStyle}
+              size="xl"
+              isShaking={stage === 'shaking'}
+              ribbonUntied={stage === 'untying' || showOpenedBox}
+              isOpen={showOpenedBox}
+              innerGlow={showOpenedBox}
+            />
           </motion.div>
         </div>
 
         <AnimatePresence mode="wait">
-          {!isOpened ? (
+          {!hasTriggeredOpen ? (
             <motion.div
               key="closed-cta"
               initial={{ opacity: 0, y: 8 }}
@@ -167,10 +193,12 @@ export const SharedGiftPage: React.FC<SharedGiftPageProps> = ({
               exit={{ opacity: 0, y: -10 }}
               className="space-y-4"
             >
-              <p className="mx-auto max-w-md text-sm text-[#E8DCC4]/80 sm:text-base">
-                {gift.senderName
-                  ? `${gift.senderName} sent you a personal Christmas message.`
-                  : 'Someone special sent you a personal Christmas message.'}
+              <p className="mx-auto max-w-md text-sm text-[#E8DCC4]/85 sm:text-base">
+                {isSecret
+                  ? 'Someone has a little surprise for you...'
+                  : giftData.senderName
+                    ? `${giftData.senderName} sent you a personal Christmas message.`
+                    : 'Someone special sent you a personal Christmas message.'}
               </p>
 
               <motion.button
@@ -181,26 +209,58 @@ export const SharedGiftPage: React.FC<SharedGiftPageProps> = ({
                 className="mt-2 inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-[#D4AF37] via-[#F3C871] to-[#D4AF37] px-9 py-4 text-base font-semibold text-[#071F18] shadow-[0_12px_34px_rgba(243,200,113,0.4)] transition-shadow hover:shadow-[0_16px_42px_rgba(243,200,113,0.55)]"
               >
                 <Gift className="h-5 w-5" />
-                <span>Open Your Gift</span>
+                <span>{isSecret ? 'Reveal My Secret Gift' : 'Open Your Gift'}</span>
               </motion.button>
             </motion.div>
+          ) : stage !== 'revealed' ? (
+            <motion.p
+              key="unwrapping-status"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="py-6 text-sm italic text-[#FAE5A5]/80"
+            >
+              Unwrapping your Christmas surprise...
+            </motion.p>
           ) : (
             <motion.div
               key="opened-message"
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.15 }}
+              transition={{ duration: 0.5 }}
               className="space-y-6"
             >
               <div className="rounded-2xl border border-[#F3C871]/25 bg-[#071F18]/70 px-6 py-7 sm:px-8">
                 <p className="font-message whitespace-pre-line text-2xl italic leading-relaxed text-[#FDF8EE] sm:text-3xl">
-                  &ldquo;{gift.message}&rdquo;
+                  &ldquo;{visibleText}&rdquo;
+                  {!isTextComplete && (
+                    <span className="ml-0.5 inline-block h-6 w-0.5 animate-pulse bg-[#F3C871] align-middle" />
+                  )}
                 </p>
 
-                {gift.senderName && (
-                  <p className="mt-6 text-sm font-semibold tracking-wide text-[#F3C871]">
-                    — With Christmas warmth, {gift.senderName}
-                  </p>
+                {isTextComplete && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="mt-6 space-y-2"
+                  >
+                    {giftData.senderName ? (
+                      <p className="text-sm font-semibold tracking-wide text-[#F3C871]">
+                        — {isSecret ? 'Revealed Secret Santa: ' : 'With Christmas warmth, '}
+                        {giftData.senderName}
+                      </p>
+                    ) : isSecret ? (
+                      <p className="text-sm font-semibold tracking-wide text-[#F3C871]">
+                        — Your Secret Santa
+                      </p>
+                    ) : null}
+
+                    {isSecret && (
+                      <p className="text-xs italic text-[#E8DCC4]/75">
+                        Christmas is even more magical when someone remembers you.
+                      </p>
+                    )}
+                  </motion.div>
                 )}
               </div>
 
@@ -218,11 +278,20 @@ export const SharedGiftPage: React.FC<SharedGiftPageProps> = ({
 
                 <button
                   type="button"
-                  onClick={onGoHome}
+                  onClick={handleOpenGift}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#F3C871]/35 bg-[#0F3D2E]/70 px-6 py-3.5 text-sm font-semibold text-[#FDF8EE] transition-colors hover:border-[#F3C871] sm:w-auto"
                 >
+                  <RotateCcw className="h-4 w-4 text-[#F3C871]" />
+                  <span>Replay</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onGoHome}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#F3C871]/25 bg-[#071F18]/70 px-5 py-3.5 text-sm font-semibold text-[#FDF8EE] transition-colors hover:border-[#F3C871] sm:w-auto"
+                >
                   <Home className="h-4 w-4 text-[#F3C871]" />
-                  <span>Explore the Tree</span>
+                  <span>Home</span>
                 </button>
               </div>
             </motion.div>

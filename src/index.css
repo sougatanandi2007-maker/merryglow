@@ -147,3 +147,9 @@
     animation: none !important;
   }
 }
+
+[data-reduced-motion="true"] .animate-twinkle,
+[data-reduced-motion="true"] .animate-sway,
+[data-reduced-motion="true"] .animate-star-pulse {
+  animation: none !important;
+}

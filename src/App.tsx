@@ -5,13 +5,24 @@ import { CreateGift } from './components/CreateGift';
 import { Footer } from './components/Footer';
 import { GiftRevealModal } from './components/GiftRevealModal';
 import { HeroSection } from './components/HeroSection';
+import { MemoryCardsSection } from './components/MemoryCardsSection';
 import { Navbar } from './components/Navbar';
+import { SecretSantaSection } from './components/SecretSantaSection';
 import { SharedGiftPage } from './components/SharedGiftPage';
+import { SharedMemoryPage } from './components/SharedMemoryPage';
+import { SharedWishPage } from './components/SharedWishPage';
 import { Snowfall } from './components/Snowfall';
 import { Toast, ToastState } from './components/Toast';
+import { WishWall } from './components/WishWall';
 import { CHRISTMAS_MESSAGES } from './data/messages';
-import { ChristmasMessage, WrappingStyleId } from './types/gift';
-import { buildShareUrl, decodeGiftPayload } from './utils/giftCodec';
+import { ChristmasMessage, SnowIntensity, WrappingStyleId } from './types/gift';
+import {
+  buildShareUrl,
+  decodeGiftPayload,
+  decodeMemoryPayload,
+  decodeWishPayload,
+} from './utils/giftCodec';
+import { shareOrCopyUrl } from './utils/shareUtils';
 import { soundscape } from './utils/soundscape';
 
 interface SelectedGift {
@@ -24,21 +35,46 @@ export function App() {
   const [locationSearch, setLocationSearch] = useState(() => window.location.search);
   const [pathname, setPathname] = useState(() => window.location.pathname);
 
-  const [snowEnabled, setSnowEnabled] = useState(true);
+  const [snowIntensity, setSnowIntensity] = useState<SnowIntensity>('classic');
   const [soundEnabled, setSoundEnabled] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
+  );
 
   const [openedGiftIds, setOpenedGiftIds] = useState<Set<string>>(() => new Set());
   const [selectedGift, setSelectedGift] = useState<SelectedGift | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
-  const isSharedGiftRoute = pathname === '/gift' || new URLSearchParams(locationSearch).has('data');
+  const isSharedWishRoute = pathname === '/wish';
+  const isSharedMemoryRoute = pathname === '/memory';
+  const isSharedGiftRoute =
+    pathname === '/gift' ||
+    (!isSharedWishRoute &&
+      !isSharedMemoryRoute &&
+      new URLSearchParams(locationSearch).has('data'));
+
+  const isAnySharedView = isSharedGiftRoute || isSharedWishRoute || isSharedMemoryRoute;
 
   const decodedSharedGift = useMemo(() => {
     if (!isSharedGiftRoute) return null;
     const params = new URLSearchParams(locationSearch);
     return decodeGiftPayload(params.get('data'));
   }, [isSharedGiftRoute, locationSearch]);
+
+  const decodedSharedWish = useMemo(() => {
+    if (!isSharedWishRoute) return null;
+    const params = new URLSearchParams(locationSearch);
+    return decodeWishPayload(params.get('data'));
+  }, [isSharedWishRoute, locationSearch]);
+
+  const decodedSharedMemory = useMemo(() => {
+    if (!isSharedMemoryRoute) return null;
+    const params = new URLSearchParams(locationSearch);
+    return decodeMemoryPayload(params.get('data'));
+  }, [isSharedMemoryRoute, locationSearch]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -69,7 +105,7 @@ export function App() {
   };
 
   const scrollToSection = (sectionId: string) => {
-    if (isSharedGiftRoute) {
+    if (isAnySharedView) {
       window.history.pushState({}, '', '/');
       setPathname('/');
       setLocationSearch('');
@@ -82,7 +118,7 @@ export function App() {
   };
 
   const handleNavigateHome = () => {
-    if (isSharedGiftRoute) {
+    if (isAnySharedView) {
       window.history.pushState({}, '', '/');
       setPathname('/');
       setLocationSearch('');
@@ -108,7 +144,10 @@ export function App() {
 
   const handleOpenAnotherGift = () => {
     const remaining = TREE_GIFTS.filter((g) => !openedGiftIds.has(g.id));
-    const pool = remaining.length > 0 ? remaining : TREE_GIFTS.filter((g) => g.id !== selectedGift?.slotId);
+    const pool =
+      remaining.length > 0
+        ? remaining
+        : TREE_GIFTS.filter((g) => g.id !== selectedGift?.slotId);
     const nextSlot = pool[Math.floor(Math.random() * pool.length)] || TREE_GIFTS[0];
     const nextMsg = CHRISTMAS_MESSAGES[nextSlot.messageIndex % CHRISTMAS_MESSAGES.length];
     handleSelectTreeGift(nextSlot, nextMsg);
@@ -123,28 +162,15 @@ export function App() {
       wrappingStyle: styleId,
     });
 
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      try {
-        await navigator.share({
-          title: `MerryGlow — ${msg.title}`,
-          text: msg.message,
-          url: shareUrl,
-        });
-        return;
-      } catch (err) {
-        if (err instanceof Error && err.name === 'AbortError') return;
-      }
-    }
-
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      showToast('Shareable gift link copied to clipboard!');
-    } catch {
-      showToast('Unable to copy link automatically.', 'error');
-    }
+    await shareOrCopyUrl({
+      title: `MerryGlow — ${msg.title}`,
+      text: msg.message,
+      url: shareUrl,
+      onToast: showToast,
+    });
   };
 
-  const handleOpenGeneratedGift = (fullUrl: string) => {
+  const navigateToGeneratedUrl = (fullUrl: string) => {
     try {
       const parsed = new URL(fullUrl);
       window.history.pushState({}, '', `${parsed.pathname}${parsed.search}`);
@@ -152,28 +178,48 @@ export function App() {
       setLocationSearch(parsed.search);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch {
-      showToast('Invalid gift URL.', 'error');
+      showToast('Invalid share URL.', 'error');
     }
   };
 
   return (
-    <div className="relative min-h-screen flex flex-col">
-      <Snowfall enabled={snowEnabled} />
+    <div
+      data-reduced-motion={reducedMotion ? 'true' : 'false'}
+      className="relative flex min-h-screen flex-col"
+    >
+      <Snowfall intensity={snowIntensity} reducedMotion={reducedMotion} />
 
       <Navbar
         onNavigateHome={handleNavigateHome}
         onNavigateSection={scrollToSection}
-        snowEnabled={snowEnabled}
-        onToggleSnow={() => setSnowEnabled((prev) => !prev)}
+        snowIntensity={snowIntensity}
+        onChangeSnowIntensity={setSnowIntensity}
         soundEnabled={soundEnabled}
         onToggleSound={handleToggleSound}
-        isSharedView={isSharedGiftRoute}
+        reducedMotion={reducedMotion}
+        onToggleReducedMotion={() => setReducedMotion((prev) => !prev)}
+        isSharedView={isAnySharedView}
       />
 
-      {isSharedGiftRoute && decodedSharedGift ? (
+      {isSharedWishRoute && decodedSharedWish ? (
+        <SharedWishPage
+          key={locationSearch}
+          decoded={decodedSharedWish}
+          onCreateWish={() => scrollToSection('wish-wall')}
+          onGoHome={handleNavigateHome}
+        />
+      ) : isSharedMemoryRoute && decodedSharedMemory ? (
+        <SharedMemoryPage
+          key={locationSearch}
+          decoded={decodedSharedMemory}
+          onCreateMemory={() => scrollToSection('memories')}
+          onGoHome={handleNavigateHome}
+        />
+      ) : isSharedGiftRoute && decodedSharedGift ? (
         <SharedGiftPage
           key={locationSearch}
           decoded={decodedSharedGift}
+          reducedMotion={reducedMotion}
           onCreateNewGift={() => scrollToSection('create-gift')}
           onGoHome={handleNavigateHome}
           onPlaySparkle={() => soundscape.playSparkleChime()}
@@ -192,9 +238,24 @@ export function App() {
             onSelectGift={handleSelectTreeGift}
           />
 
+          <WishWall
+            onShowToast={showToast}
+            onOpenGeneratedWish={navigateToGeneratedUrl}
+          />
+
           <CreateGift
             onShowToast={showToast}
-            onOpenGeneratedGift={handleOpenGeneratedGift}
+            onOpenGeneratedGift={navigateToGeneratedUrl}
+          />
+
+          <SecretSantaSection
+            onShowToast={showToast}
+            onOpenGeneratedGift={navigateToGeneratedUrl}
+          />
+
+          <MemoryCardsSection
+            onShowToast={showToast}
+            onOpenGeneratedMemory={navigateToGeneratedUrl}
           />
 
           <AboutSection />
@@ -207,8 +268,10 @@ export function App() {
         isOpen={Boolean(selectedGift)}
         message={selectedGift?.message ?? null}
         styleId={selectedGift?.styleId ?? 'classic-red'}
+        reducedMotion={reducedMotion}
         onClose={() => setSelectedGift(null)}
         onOpenAnother={handleOpenAnotherGift}
+        onCreateAnother={() => scrollToSection('create-gift')}
         onShareMessage={handleShareTreeMessage}
       />
 

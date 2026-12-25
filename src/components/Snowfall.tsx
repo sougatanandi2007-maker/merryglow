@@ -1,7 +1,9 @@
 import React, { useEffect, useRef } from 'react';
+import { SnowIntensity } from '../types/gift';
 
 interface SnowfallProps {
-  enabled: boolean;
+  intensity: SnowIntensity;
+  reducedMotion?: boolean;
 }
 
 interface Flake {
@@ -15,11 +17,20 @@ interface Flake {
   isGolden: boolean;
 }
 
-export const Snowfall: React.FC<SnowfallProps> = ({ enabled }) => {
+const INTENSITY_COUNTS: Record<Exclude<SnowIntensity, 'off'>, { mobile: number; desktop: number; speedMult: number }> = {
+  gentle: { mobile: 24, desktop: 42, speedMult: 0.72 },
+  classic: { mobile: 45, desktop: 78, speedMult: 1 },
+  heavy: { mobile: 75, desktop: 125, speedMult: 1.35 },
+};
+
+export const Snowfall: React.FC<SnowfallProps> = ({
+  intensity,
+  reducedMotion = false,
+}) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (intensity === 'off' || reducedMotion) return;
 
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
@@ -48,16 +59,17 @@ export const Snowfall: React.FC<SnowfallProps> = ({ enabled }) => {
 
     setCanvasSize();
 
-    const flakeCount = width < 640 ? 45 : 78;
+    const cfg = INTENSITY_COUNTS[intensity];
+    const flakeCount = width < 640 ? cfg.mobile : cfg.desktop;
     const flakes: Flake[] = Array.from({ length: flakeCount }, (_, idx) => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      radius: idx % 7 === 0 ? Math.random() * 2.2 + 1.8 : Math.random() * 2.1 + 0.9,
-      speedY: Math.random() * 0.65 + 0.35,
+      radius: idx % 6 === 0 ? Math.random() * 2.2 + 1.8 : Math.random() * 2.1 + 0.9,
+      speedY: (Math.random() * 0.65 + 0.35) * cfg.speedMult,
       speedX: (Math.random() - 0.5) * 0.25,
-      opacity: idx % 7 === 0 ? Math.random() * 0.35 + 0.2 : Math.random() * 0.55 + 0.25,
+      opacity: idx % 6 === 0 ? Math.random() * 0.38 + 0.22 : Math.random() * 0.55 + 0.25,
       swayOffset: Math.random() * Math.PI * 2,
-      isGolden: idx % 7 === 0,
+      isGolden: idx % 6 === 0,
     }));
 
     let tick = 0;
@@ -102,9 +114,9 @@ export const Snowfall: React.FC<SnowfallProps> = ({ enabled }) => {
       window.cancelAnimationFrame(animationId);
       window.removeEventListener('resize', setCanvasSize);
     };
-  }, [enabled]);
+  }, [intensity, reducedMotion]);
 
-  if (!enabled) return null;
+  if (intensity === 'off' || reducedMotion) return null;
 
   return (
     <canvas

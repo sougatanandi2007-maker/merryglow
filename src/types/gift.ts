@@ -32,6 +32,7 @@ export interface GiftInput {
   senderName: string;
   message: string;
   wrappingStyle: WrappingStyleId;
+  isSecret?: boolean;
 }
 
 export interface NormalizedGift {
@@ -40,8 +41,68 @@ export interface NormalizedGift {
   senderName: string;
   message: string;
   wrappingStyle: WrappingStyleId;
+  isSecret?: boolean;
 }
 
 export type DecodedGiftResult =
   | { ok: true; gift: NormalizedGift }
   | { ok: false; error: string };
+
+// --- Wish Wall Types ---
+
+export type WishCardStyleId =
+  | 'golden-dreams'
+  | 'winter-wishes'
+  | 'christmas-red'
+  | 'emerald-magic'
+  | 'snowflake-wishes';
+
+export interface WishCardStyle {
+  id: WishCardStyleId;
+  name: string;
+  tagline: string;
+  bgClass: string;
+  borderClass: string;
+  accentColor: string;
+  badgeClass: string;
+}
+
+export interface WishInput {
+  authorName: string;
+  wish: string;
+  cardStyle: WishCardStyleId;
+}
+
+export interface NormalizedWish {
+  version: number;
+  authorName: string;
+  wish: string;
+  cardStyle: WishCardStyleId;
+}
+
+export type DecodedWishResult =
+  | { ok: true; wish: NormalizedWish }
+  | { ok: false; error: string };
+
+// --- Memory Card Types ---
+
+export interface MemoryInput {
+  title: string;
+  authorName: string;
+  description: string;
+}
+
+export interface NormalizedMemory {
+  version: number;
+  title: string;
+  authorName: string;
+  description: string;
+}
+
+export type DecodedMemoryResult =
+  | { ok: true; memory: NormalizedMemory }
+  | { ok: false; error: string };
+
+// --- Atmosphere Types ---
+
+export type SnowIntensity = 'off' | 'gentle' | 'classic' | 'heavy';

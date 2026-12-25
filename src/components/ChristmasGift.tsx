@@ -7,6 +7,9 @@ interface ChristmasGiftProps {
   styleId: WrappingStyleId;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   isOpen?: boolean;
+  isShaking?: boolean;
+  ribbonUntied?: boolean;
+  innerGlow?: boolean;
   isOpenedPreviously?: boolean;
   hanging?: boolean;
   swayDelay?: number;
@@ -19,13 +22,16 @@ const SIZE_MAP = {
   sm: 44,
   md: 54,
   lg: 64,
-  xl: 136,
+  xl: 140,
 };
 
 export const ChristmasGift: React.FC<ChristmasGiftProps> = ({
   styleId,
   size = 'md',
   isOpen = false,
+  isShaking = false,
+  ribbonUntied = false,
+  innerGlow = false,
   isOpenedPreviously = false,
   hanging = false,
   swayDelay = 0,
@@ -38,7 +44,20 @@ export const ChristmasGift: React.FC<ChristmasGiftProps> = ({
   const px = SIZE_MAP[size];
 
   const boxContent = (
-    <div
+    <motion.div
+      animate={
+        isShaking
+          ? {
+              rotate: [-4, 4, -5, 5, -3, 3, 0],
+              scale: [1, 1.04, 1.02, 1.05, 1],
+            }
+          : { rotate: 0, scale: 1 }
+      }
+      transition={
+        isShaking
+          ? { duration: 0.48, repeat: Infinity, ease: 'easeInOut' }
+          : { duration: 0.25 }
+      }
       className={`relative inline-flex flex-col items-center select-none ${
         hanging ? 'animate-sway' : ''
       } ${className}`}
@@ -51,12 +70,25 @@ export const ChristmasGift: React.FC<ChristmasGiftProps> = ({
         />
       )}
 
-      {/* Subtle ambient glow */}
+      {/* Subtle ambient glow on hover or when open */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-xl opacity-0 blur-md transition-opacity duration-300 group-hover:opacity-100"
+        className={`pointer-events-none absolute inset-0 rounded-xl blur-md transition-opacity duration-300 ${
+          innerGlow || isOpen ? 'opacity-90' : 'opacity-0 group-hover:opacity-100'
+        }`}
         style={{ backgroundColor: style.glowRgba }}
       />
+
+      {/* Warm golden light emerging from inside the opened box */}
+      {(innerGlow || isOpen) && (
+        <motion.div
+          aria-hidden="true"
+          initial={{ opacity: 0, scale: 0.5 }}
+          animate={{ opacity: 0.85, scale: 1.2 }}
+          transition={{ duration: 0.55 }}
+          className="pointer-events-none absolute top-1/4 h-16 w-16 rounded-full bg-[#FAE5A5]/45 blur-xl"
+        />
+      )}
 
       <svg
         width={px}
@@ -131,23 +163,29 @@ export const ChristmasGift: React.FC<ChristmasGiftProps> = ({
             rx="6"
             fill={`url(#pat-${uid})`}
           />
-          {/* Subtle inner shadow under lid */}
           <rect x="14" y="38" width="72" height="6" fill="#000000" opacity="0.22" />
           {/* Vertical ribbon on body */}
-          <rect x="43" y="38" width="14" height="54" fill={`url(#rib-${uid})`} />
+          <motion.rect
+            x="43"
+            y="38"
+            width="14"
+            height="54"
+            fill={`url(#rib-${uid})`}
+            animate={ribbonUntied || isOpen ? { opacity: 0.45 } : { opacity: 1 }}
+            transition={{ duration: 0.35 }}
+          />
         </g>
 
-        {/* Box Lid + Bow (animates open when isOpen is true) */}
+        {/* Box Lid + Bow */}
         <motion.g
           animate={
             isOpen
-              ? { y: -18, rotate: -11, opacity: 0.92 }
+              ? { y: -22, rotate: -13, opacity: 0.94 }
               : { y: 0, rotate: 0, opacity: 1 }
           }
-          transition={{ type: 'spring', stiffness: 220, damping: 18 }}
+          transition={{ type: 'spring', stiffness: 210, damping: 18 }}
           style={{ originX: '14px', originY: '38px' }}
         >
-          {/* Lid */}
           <rect
             x="10"
             y="26"
@@ -160,28 +198,37 @@ export const ChristmasGift: React.FC<ChristmasGiftProps> = ({
           />
           <rect x="43" y="26" width="14" height="15" fill={`url(#rib-${uid})`} />
 
-          {/* Bow Left & Right Loops */}
-          <path
-            d="M50 26C41 14 25 14 28 24C30 29 44 27 50 26Z"
-            fill={style.ribbonMain}
-            stroke={style.ribbonHighlight}
-            strokeWidth="1"
-          />
-          <path
-            d="M50 26C59 14 75 14 72 24C70 29 56 27 50 26Z"
-            fill={style.ribbonMain}
-            stroke={style.ribbonHighlight}
-            strokeWidth="1"
-          />
-          {/* Bow Center Knot */}
-          <circle
-            cx="50"
-            cy="25"
-            r="5.5"
-            fill={style.ribbonHighlight}
-            stroke={style.ribbonMain}
-            strokeWidth="1.5"
-          />
+          {/* Bow unties smoothly before lid lifts */}
+          <motion.g
+            animate={
+              ribbonUntied || isOpen
+                ? { y: -8, scale: 1.18, opacity: 0 }
+                : { y: 0, scale: 1, opacity: 1 }
+            }
+            transition={{ duration: 0.35, ease: 'easeOut' }}
+            style={{ originX: '50px', originY: '25px' }}
+          >
+            <path
+              d="M50 26C41 14 25 14 28 24C30 29 44 27 50 26Z"
+              fill={style.ribbonMain}
+              stroke={style.ribbonHighlight}
+              strokeWidth="1"
+            />
+            <path
+              d="M50 26C59 14 75 14 72 24C70 29 56 27 50 26Z"
+              fill={style.ribbonMain}
+              stroke={style.ribbonHighlight}
+              strokeWidth="1"
+            />
+            <circle
+              cx="50"
+              cy="25"
+              r="5.5"
+              fill={style.ribbonHighlight}
+              stroke={style.ribbonMain}
+              strokeWidth="1.5"
+            />
+          </motion.g>
         </motion.g>
       </svg>
 
@@ -193,7 +240,7 @@ export const ChristmasGift: React.FC<ChristmasGiftProps> = ({
           Opened
         </span>
       )}
-    </div>
+    </motion.div>
   );
 
   if (onClick) {
