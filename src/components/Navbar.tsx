@@ -1,245 +1,206 @@
-import React, { useEffect, useRef, useState } from 'react';
-import {
-  Menu,
-  SlidersHorizontal,
-  Snowflake,
-  Sparkles,
-  Volume2,
-  VolumeX,
-  X,
-} from 'lucide-react';
-import { SnowIntensity } from '../types/gift';
+import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Menu, Snowflake, Sparkles, TreePine, Volume2, VolumeX, X } from 'lucide-react';
 
 interface NavbarProps {
-  onNavigateHome: () => void;
-  onNavigateSection: (sectionId: string) => void;
-  snowIntensity: SnowIntensity;
-  onChangeSnowIntensity: (intensity: SnowIntensity) => void;
+  snowEnabled: boolean;
+  onToggleSnow: () => void;
   soundEnabled: boolean;
   onToggleSound: () => void;
-  reducedMotion: boolean;
-  onToggleReducedMotion: () => void;
-  isSharedView?: boolean;
+  onNavigateSection: (sectionId: string) => void;
+  onNavigateHome: () => void;
+  onCelebrate: () => void;
 }
 
 const NAV_LINKS = [
-  { id: 'hero', label: 'Home' },
-  { id: 'tree-experience', label: 'Christmas Tree' },
-  { id: 'wish-wall', label: 'Wish Wall' },
-  { id: 'create-gift', label: 'Create a Gift' },
-  { id: 'secret-santa', label: 'Secret Santa' },
-  { id: 'memories', label: 'Memories' },
-];
-
-const SNOW_OPTIONS: Array<{ value: SnowIntensity; label: string }> = [
-  { value: 'off', label: 'Off' },
-  { value: 'gentle', label: 'Gentle' },
-  { value: 'classic', label: 'Classic' },
-  { value: 'heavy', label: 'Heavy' },
+  { label: 'Home', target: 'hero' },
+  { label: 'Christmas Story', target: 'story' },
+  { label: 'The Church', target: 'church' },
+  { label: "Santa's World", target: 'santa' },
+  { label: 'Christmas Tree', target: 'tree' },
+  { label: 'Contact', target: 'contact' },
 ];
 
 export const Navbar: React.FC<NavbarProps> = ({
-  onNavigateHome,
-  onNavigateSection,
-  snowIntensity,
-  onChangeSnowIntensity,
+  snowEnabled,
+  onToggleSnow,
   soundEnabled,
   onToggleSound,
-  reducedMotion,
-  onToggleReducedMotion,
-  isSharedView = false,
+  onNavigateSection,
+  onNavigateHome,
+  onCelebrate,
 }) => {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const settingsRef = useRef<HTMLDivElement | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
-    if (!settingsOpen) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (settingsRef.current && !settingsRef.current.contains(e.target as Node)) {
-        setSettingsOpen(false);
-      }
+    const onScroll = () => {
+      setScrolled(window.scrollY > 32);
     };
-    window.addEventListener('mousedown', handleClickOutside);
-    return () => window.removeEventListener('mousedown', handleClickOutside);
-  }, [settingsOpen]);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
-  const handleLinkClick = (sectionId: string) => {
-    setMobileMenuOpen(false);
-    onNavigateSection(sectionId);
+  const handleLinkClick = (target: string) => {
+    setMobileOpen(false);
+    if (target === 'hero') {
+      onNavigateHome();
+    } else {
+      onNavigateSection(target);
+    }
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#F3C871]/15 bg-[#071F18]/80 backdrop-blur-xl">
-      <nav
-        aria-label="Primary navigation"
-        className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6"
-      >
+    <header
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
+        scrolled
+          ? 'bg-[#071426]/82 backdrop-blur-xl border-b border-[#D9B66F]/20 shadow-[0_12px_40px_rgba(2,7,15,0.65)] py-3'
+          : 'bg-gradient-to-b from-[#071426]/70 via-[#071426]/30 to-transparent py-5'
+      }`}
+    >
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        {/* Logo */}
         <button
           type="button"
-          onClick={() => {
-            setMobileMenuOpen(false);
-            onNavigateHome();
-          }}
-          className="group flex items-center gap-2.5 text-left focus-visible:rounded-lg"
+          onClick={() => handleLinkClick('hero')}
+          className="group flex items-center gap-2.5 text-left focus:outline-none"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#F3C871]/40 bg-gradient-to-br from-[#14533D] to-[#071F18] shadow-[0_0_16px_rgba(243,200,113,0.25)] transition-transform duration-300 group-hover:scale-105">
-            <Sparkles className="h-4 w-4 text-[#F3C871]" />
+          <span className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#D9B66F]/45 bg-[#123C2B]/70 shadow-[0_0_18px_rgba(217,182,111,0.28)] transition-transform duration-300 group-hover:scale-105">
+            <TreePine className="h-4.5 w-4.5 text-[#D9B66F]" />
+            <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-[#FFF8E9] shadow-[0_0_8px_#D9B66F]" />
           </span>
-          <span className="font-display block text-xl font-semibold tracking-wide text-[#FDF8EE]">
-            Merry<span className="text-[#F3C871]">Glow</span>
-          </span>
+          <div>
+            <span className="font-display block text-base sm:text-lg font-semibold tracking-wider text-[#FFF8E9]">
+              Christmas <span className="text-[#D9B66F]">Wonderland</span>
+            </span>
+          </div>
         </button>
 
-        {/* Desktop Links */}
-        <div className="hidden items-center gap-5 lg:flex">
-          {NAV_LINKS.map((link) => (
+        {/* Desktop Nav */}
+        <nav className="hidden lg:flex items-center gap-7" aria-label="Main navigation">
+          {NAV_LINKS.map((item) => (
             <button
-              key={link.id}
+              key={item.target}
               type="button"
-              onClick={() => handleLinkClick(link.id)}
-              className="text-xs font-medium tracking-wide text-[#FDF8EE]/85 transition-colors hover:text-[#F3C871] xl:text-sm"
+              onClick={() => handleLinkClick(item.target)}
+              className="relative text-sm font-medium tracking-wide text-[#FFF8E9]/85 transition-colors hover:text-[#D9B66F] py-1 cursor-pointer after:absolute after:bottom-0 after:left-0 after:h-[1px] after:w-0 after:bg-[#D9B66F] after:transition-all after:duration-300 hover:after:w-full"
             >
-              {link.label}
+              {item.label}
             </button>
           ))}
-        </div>
+        </nav>
 
-        {/* Utility Controls */}
-        <div className="flex items-center gap-2">
+        {/* Actions */}
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onToggleSnow}
+            aria-label={snowEnabled ? 'Pause snowfall' : 'Enable snowfall'}
+            title={snowEnabled ? 'Pause snowfall' : 'Enable snowfall'}
+            className={`hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-full border transition-all cursor-pointer ${
+              snowEnabled
+                ? 'border-[#D9B66F]/45 bg-[#0d213d]/70 text-[#D9B66F]'
+                : 'border-[#FFF8E9]/15 bg-[#071426]/50 text-[#FFF8E9]/50 hover:text-[#FFF8E9]'
+            }`}
+          >
+            <Snowflake className="h-4 w-4" />
+          </button>
+
           <button
             type="button"
             onClick={onToggleSound}
-            aria-pressed={soundEnabled}
-            title={soundEnabled ? 'Mute Christmas chimes' : 'Play gentle Christmas chimes'}
-            className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all ${
+            aria-label={soundEnabled ? 'Mute Christmas chimes' : 'Play Christmas chimes'}
+            title={soundEnabled ? 'Mute Christmas chimes' : 'Play Christmas chimes'}
+            className={`hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-full border transition-all cursor-pointer ${
               soundEnabled
-                ? 'border-[#F3C871]/55 bg-[#F3C871]/15 text-[#FAE5A5] shadow-[0_0_14px_rgba(243,200,113,0.2)]'
-                : 'border-[#FDF8EE]/15 bg-[#0B2D23]/50 text-[#FDF8EE]/75 hover:border-[#F3C871]/35 hover:text-[#FDF8EE]'
+                ? 'border-[#D9B66F]/45 bg-[#0d213d]/70 text-[#D9B66F]'
+                : 'border-[#FFF8E9]/15 bg-[#071426]/50 text-[#FFF8E9]/50 hover:text-[#FFF8E9]'
             }`}
           >
-            {soundEnabled ? (
-              <Volume2 className="h-3.5 w-3.5 text-[#F3C871]" />
-            ) : (
-              <VolumeX className="h-3.5 w-3.5" />
-            )}
-            <span className="hidden sm:inline">{soundEnabled ? 'Sound On' : 'Sound Off'}</span>
+            {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
           </button>
 
-          {/* Atmosphere Settings Popover */}
-          <div ref={settingsRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setSettingsOpen((prev) => !prev)}
-              aria-expanded={settingsOpen}
-              aria-label="Atmosphere settings"
-              title="Atmosphere settings"
-              className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all ${
-                settingsOpen
-                  ? 'border-[#F3C871] bg-[#14533D]/80 text-[#FAE5A5]'
-                  : 'border-[#FDF8EE]/15 bg-[#0B2D23]/50 text-[#FDF8EE]/80 hover:border-[#F3C871]/35'
-              }`}
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5 text-[#F3C871]" />
-              <span className="hidden md:inline">Atmosphere</span>
-            </button>
+          <button
+            type="button"
+            onClick={onCelebrate}
+            className="gold-glow-btn hidden sm:inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold tracking-wide transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Celebrate Christmas</span>
+          </button>
 
-            {settingsOpen && (
-              <div className="glass-panel absolute right-0 mt-2.5 w-64 rounded-2xl p-4 shadow-2xl">
-                <div className="mb-3 flex items-center justify-between border-b border-[#F3C871]/15 pb-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[#FAE5A5]">
-                    Atmosphere
-                  </span>
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-label="Toggle navigation menu"
+            className="inline-flex lg:hidden h-10 w-10 items-center justify-center rounded-full border border-[#D9B66F]/30 bg-[#071426]/75 text-[#FFF8E9]"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Drawer */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.28 }}
+            className="lg:hidden overflow-hidden border-t border-[#D9B66F]/20 bg-[#071426]/95 backdrop-blur-2xl"
+          >
+            <div className="mx-auto max-w-7xl px-5 py-5 space-y-3">
+              {NAV_LINKS.map((item) => (
+                <button
+                  key={item.target}
+                  type="button"
+                  onClick={() => handleLinkClick(item.target)}
+                  className="block w-full text-left py-2 text-base font-medium text-[#FFF8E9]/90 hover:text-[#D9B66F] border-b border-[#FFF8E9]/5"
+                >
+                  {item.label}
+                </button>
+              ))}
+              <div className="pt-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setSettingsOpen(false)}
-                    aria-label="Close atmosphere settings"
-                    className="text-[#E8DCC4]/60 hover:text-[#FDF8EE]"
+                    onClick={onToggleSnow}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#D9B66F]/30 px-3 py-1.5 text-xs text-[#FFF8E9]/85"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <Snowflake className="h-3.5 w-3.5 text-[#D9B66F]" />
+                    {snowEnabled ? 'Snow On' : 'Snow Off'}
                   </button>
-                </div>
-
-                {/* Snowfall Intensity */}
-                <div className="mb-4">
-                  <span className="mb-2 flex items-center gap-1.5 text-xs font-medium text-[#FDF8EE]">
-                    <Snowflake className="h-3.5 w-3.5 text-[#F3C871]" />
-                    Snowfall Intensity
-                  </span>
-                  <div className="grid grid-cols-4 gap-1">
-                    {SNOW_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => onChangeSnowIntensity(opt.value)}
-                        className={`rounded-lg py-1.5 text-[11px] font-medium transition-colors ${
-                          snowIntensity === opt.value
-                            ? 'bg-[#F3C871] text-[#071F18]'
-                            : 'bg-[#071F18]/70 text-[#E8DCC4]/75 hover:text-[#FDF8EE]'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Reduced Motion */}
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#FDF8EE]">Reduced Motion</span>
                   <button
                     type="button"
-                    role="switch"
-                    aria-checked={reducedMotion}
-                    onClick={onToggleReducedMotion}
-                    className={`relative h-6 w-11 rounded-full transition-colors ${
-                      reducedMotion ? 'bg-[#F3C871]' : 'bg-[#071F18]/90 border border-[#F3C871]/30'
-                    }`}
+                    onClick={onToggleSound}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#D9B66F]/30 px-3 py-1.5 text-xs text-[#FFF8E9]/85"
                   >
-                    <span
-                      className={`block h-4 w-4 rounded-full transition-transform ${
-                        reducedMotion
-                          ? 'translate-x-6 bg-[#071F18]'
-                          : 'translate-x-1 bg-[#E8DCC4]'
-                      }`}
-                    />
+                    {soundEnabled ? (
+                      <Volume2 className="h-3.5 w-3.5 text-[#D9B66F]" />
+                    ) : (
+                      <VolumeX className="h-3.5 w-3.5 text-[#FFF8E9]/60" />
+                    )}
+                    Chimes
                   </button>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    onCelebrate();
+                  }}
+                  className="gold-glow-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Celebrate Christmas
+                </button>
               </div>
-            )}
-          </div>
-
-          {!isSharedView && (
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              aria-expanded={mobileMenuOpen}
-              aria-label="Toggle navigation menu"
-              className="ml-1 flex h-9 w-9 items-center justify-center rounded-full border border-[#F3C871]/25 bg-[#0B2D23]/70 text-[#FDF8EE] lg:hidden"
-            >
-              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </button>
-          )}
-        </div>
-      </nav>
-
-      {/* Mobile Menu */}
-      {mobileMenuOpen && !isSharedView && (
-        <div className="border-t border-[#F3C871]/15 bg-[#071F18]/95 px-4 py-4 backdrop-blur-xl lg:hidden">
-          <div className="grid grid-cols-2 gap-2">
-            {NAV_LINKS.map((link) => (
-              <button
-                key={link.id}
-                type="button"
-                onClick={() => handleLinkClick(link.id)}
-                className="rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#FDF8EE]/90 transition hover:bg-[#14533D]/50 hover:text-[#F3C871]"
-              >
-                {link.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 };

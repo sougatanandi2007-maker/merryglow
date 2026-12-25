@@ -1,82 +1,168 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { Gift, Sparkles, TreePine } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
+import { ChevronDown, Sparkles, Star } from 'lucide-react';
 
 interface HeroSectionProps {
-  onExploreTree: () => void;
-  onCreateGift: () => void;
+  onExploreStory: () => void;
+  onEnterWonderland: () => void;
 }
 
+const TWINKLE_STARS = [
+  { top: '12%', left: '14%', delay: '0s', size: 3 },
+  { top: '18%', left: '28%', delay: '0.9s', size: 2 },
+  { top: '9%', left: '68%', delay: '0.4s', size: 3 },
+  { top: '22%', left: '82%', delay: '1.4s', size: 2.5 },
+  { top: '30%', left: '10%', delay: '1.9s', size: 2 },
+  { top: '15%', left: '42%', delay: '0.6s', size: 2 },
+  { top: '26%', left: '91%', delay: '1.1s', size: 3 },
+];
+
 export const HeroSection: React.FC<HeroSectionProps> = ({
-  onExploreTree,
-  onCreateGift,
+  onExploreStory,
+  onEnterWonderland,
 }) => {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [imgSrc, setImgSrc] = useState('/images/hero-village.jpg');
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  });
+
+  const bgY = useTransform(scrollYProgress, [0, 1], ['0%', '22%']);
+  const bgScale = useTransform(scrollYProgress, [0, 1], [1.02, 1.12]);
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.65], [1, 0]);
+  const contentY = useTransform(scrollYProgress, [0, 0.65], [0, 48]);
+
   return (
     <section
       id="hero"
-      className="relative z-20 flex min-h-[86vh] flex-col items-center justify-center overflow-hidden px-4 pb-20 pt-16 text-center sm:px-6 md:pt-20"
+      ref={sectionRef}
+      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#071426]"
     >
-      {/* Santa Sleigh & Twilight Pine Sky Backdrop */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-20">
+      {/* Parallax Village Background */}
+      <motion.div
+        style={{ y: bgY, scale: bgScale }}
+        className="absolute inset-0 z-0 will-change-transform"
+      >
         <img
-          src="/images/santa-sleigh-sky.jpg"
-          alt=""
-          className="h-full w-full object-cover object-center opacity-55 brightness-90 contrast-105"
+          src={imgSrc}
+          onError={() => setImgSrc('/images/cathedral-glow.jpg')}
+          alt="Illuminated European Christmas village at night with a glowing Gothic church and snow-covered rooftops"
+          className="h-full w-full object-cover object-center"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#071F18]/75 via-[#071F18]/45 to-[#071F18]" />
-        <div className="absolute inset-0 bg-radial from-[#F3C871]/10 via-transparent to-[#04130E]/85" />
+        {/* Cinematic Midnight & Golden Atmospheric Vignette */}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#071426]/80 via-[#071426]/42 to-[#071426]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(217,182,111,0.14)_0%,rgba(7,20,38,0.68)_72%)]" />
+      </motion.div>
+
+      {/* Twinkling Starry Sky + Subtle Bethlehem Star */}
+      <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+        {TWINKLE_STARS.map((star, idx) => (
+          <span
+            key={idx}
+            className="animate-twinkle absolute rounded-full bg-[#FFF8E9]"
+            style={{
+              top: star.top,
+              left: star.left,
+              width: `${star.size}px`,
+              height: `${star.size}px`,
+              animationDelay: star.delay,
+              boxShadow: '0 0 10px rgba(217,182,111,0.9)',
+            }}
+          />
+        ))}
+
+        {/* Radiant Star of Bethlehem */}
+        <div className="absolute top-[11%] left-1/2 -translate-x-1/2 flex flex-col items-center">
+          <div className="relative flex items-center justify-center">
+            <div className="h-32 w-32 rounded-full bg-[#D9B66F]/15 blur-2xl" />
+            <div className="absolute h-44 w-[1px] bg-gradient-to-b from-transparent via-[#D9B66F]/55 to-transparent" />
+            <div className="absolute h-[1px] w-44 bg-gradient-to-r from-transparent via-[#D9B66F]/55 to-transparent" />
+            <Star
+              className="animate-star-pulse absolute h-7 w-7 text-[#FFF8E9] fill-[#D9B66F]"
+              strokeWidth={1.3}
+            />
+          </div>
+        </div>
       </div>
 
-      {/* Ambient radial halo behind hero text */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[360px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#F3C871]/12 blur-[100px] sm:h-[480px] sm:w-[480px]"
-      />
-
+      {/* Hero Content */}
       <motion.div
-        initial={{ opacity: 0, y: 18 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.7, ease: 'easeOut' }}
-        className="mx-auto max-w-3xl"
+        style={{ opacity: contentOpacity, y: contentY }}
+        className="relative z-20 mx-auto max-w-5xl px-4 pt-28 pb-20 text-center sm:px-6"
       >
-        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#F3C871]/40 bg-[#071F18]/70 px-4 py-1.5 text-xs font-medium tracking-wide text-[#FAE5A5] shadow-[0_0_24px_rgba(243,200,113,0.18)] backdrop-blur-md sm:text-sm">
-          <Sparkles className="h-3.5 w-3.5 text-[#F3C871]" />
-          <span>A little magic. A little kindness. A lot of Christmas.</span>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.9, ease: 'easeOut' }}
+          className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#D9B66F]/35 bg-[#071426]/60 px-4 py-1.5 backdrop-blur-md"
+        >
+          <Sparkles className="h-3.5 w-3.5 text-[#D9B66F]" />
+          <span className="text-xs font-medium uppercase tracking-[0.26em] text-[#D9B66F]">
+            Christmas Wonderland
+          </span>
+        </motion.div>
 
-        <h1 className="font-display text-4xl font-semibold leading-[1.12] tracking-tight text-[#FDF8EE] drop-shadow-[0_6px_28px_rgba(4,19,14,0.85)] sm:text-5xl md:text-6xl lg:text-7xl">
-          The Magic of Christmas{' '}
-          <span className="gold-shimmer-text italic">Lives in Giving.</span>
-        </h1>
+        <motion.h1
+          initial={{ opacity: 0, y: 26 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1.05, delay: 0.15, ease: 'easeOut' }}
+          className="font-display text-4xl font-semibold leading-[1.12] tracking-wide text-[#FFF8E9] drop-shadow-[0_10px_32px_rgba(0,0,0,0.75)] sm:text-6xl lg:text-7xl"
+        >
+          Experience the Magic{' '}
+          <span className="gold-shimmer-text block sm:inline">of Christmas</span>
+        </motion.h1>
 
-        <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-[#FDF8EE]/90 drop-shadow-[0_2px_12px_rgba(4,19,14,0.85)] sm:text-lg md:text-xl">
-          This Christmas, send someone a little happiness wrapped in a gift.
-        </p>
+        <motion.p
+          initial={{ opacity: 0, y: 22 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1, delay: 0.32, ease: 'easeOut' }}
+          className="font-message mx-auto mt-6 max-w-2xl text-xl italic leading-relaxed text-[#FFF8E9]/90 sm:text-2xl md:text-3xl"
+        >
+          &ldquo;Where love, hope, faith and miracles illuminate the world.&rdquo;
+        </motion.p>
 
-        <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-          <motion.button
+        <motion.div
+          initial={{ opacity: 0, y: 22 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1, delay: 0.5, ease: 'easeOut' }}
+          className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row"
+        >
+          <button
             type="button"
-            whileHover={{ scale: 1.03, y: -2 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={onExploreTree}
-            className="inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-[#D4AF37] via-[#F3C871] to-[#D4AF37] px-7 py-3.5 text-sm font-semibold text-[#071F18] shadow-[0_10px_30px_rgba(243,200,113,0.38)] transition-shadow hover:shadow-[0_14px_36px_rgba(243,200,113,0.55)] sm:w-auto sm:text-base"
+            onClick={onExploreStory}
+            className="gold-glow-btn w-full sm:w-auto rounded-full px-8 py-3.5 text-sm font-semibold tracking-wider uppercase transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
           >
-            <TreePine className="h-4 w-4" />
-            <span>Explore the Christmas Tree</span>
-          </motion.button>
+            Explore the Christmas Story
+          </button>
 
-          <motion.button
+          <button
             type="button"
-            whileHover={{ scale: 1.03, y: -2 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={onCreateGift}
-            className="inline-flex w-full items-center justify-center gap-2.5 rounded-full border border-[#F3C871]/55 bg-[#071F18]/75 px-7 py-3.5 text-sm font-semibold text-[#FDF8EE] backdrop-blur-md transition-colors hover:border-[#F3C871] hover:bg-[#14533D]/85 sm:w-auto sm:text-base"
+            onClick={onEnterWonderland}
+            className="w-full sm:w-auto rounded-full border border-[#D9B66F]/55 bg-[#071426]/65 px-8 py-3.5 text-sm font-semibold tracking-wider uppercase text-[#FFF8E9] backdrop-blur-md transition-all duration-300 hover:border-[#D9B66F] hover:bg-[#123C2B]/70 hover:-translate-y-0.5 cursor-pointer"
           >
-            <Gift className="h-4 w-4 text-[#F3C871]" />
-            <span>Create a Gift</span>
-          </motion.button>
-        </div>
+            Enter the Wonderland
+          </button>
+        </motion.div>
       </motion.div>
+
+      {/* Scroll Indicator */}
+      <motion.button
+        type="button"
+        onClick={onEnterWonderland}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1, y: [0, 7, 0] }}
+        transition={{
+          opacity: { delay: 1.1, duration: 0.8 },
+          y: { repeat: Infinity, duration: 2.4, ease: 'easeInOut' },
+        }}
+        aria-label="Scroll down into Christmas Wonderland"
+        className="absolute bottom-7 left-1/2 z-20 -translate-x-1/2 flex flex-col items-center gap-1 text-[#D9B66F]/80 hover:text-[#FFF8E9] cursor-pointer"
+      >
+        <span className="text-[10px] uppercase tracking-[0.28em]">Enter Village</span>
+        <ChevronDown className="h-5 w-5" />
+      </motion.button>
     </section>
   );
 };
